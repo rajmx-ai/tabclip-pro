@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redeem Your AppSumo Code — TabClip Pro</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <nav class="nav">
+    <a href="index.html" class="brand"><img src="logo.png" alt="TabClip Pro" /> TabClip Pro</a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="privacy.html">Privacy</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="form-card">
+      <h1 style="font-size:24px; margin-bottom:6px;">Redeem Your TabClip Pro AppSumo Code</h1>
+      <p style="color:#475569; font-size:14px; margin-bottom:20px;">
+        Enter your details and unique AppSumo code below to activate Lifetime Pro access. No credit card required.
+      </p>
+
+      <form id="redeemForm">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input id="name" type="text" required placeholder="Alex Morgan" />
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input id="email" type="email" required placeholder="alex@company.com" />
+        </div>
+        <div class="form-group">
+          <label for="code">AppSumo Code</label>
+          <input id="code" type="text" required placeholder="TCP-XXXX-XXXX-XXXX" />
+        </div>
+        <button type="submit" class="btn" style="width:100%;">Redeem Lifetime Access</button>
+      </form>
+
+      <div id="errorBox" class="error-box hidden"></div>
+
+      <div id="successBox" class="success-box hidden">
+        <h3 style="color:#15803D; margin-bottom:6px;">Lifetime Access Verified!</h3>
+        <p style="font-size:14px; color:#166534;">Copy your verified TabClip Pro Lifetime Key below and paste it inside the TabClip Pro browser extension:</p>
+        <div class="key-display">
+          <span id="verifiedKey"></span>
+          <button id="copyKeyBtn" class="btn" style="padding:6px 12px; font-size:13px;">Copy Key</button>
+        </div>
+        <ol style="font-size:13.5px; color:#1E293B; padding-left:18px; margin-top:12px;">
+          <li>Install <strong>TabClip Pro</strong> from Chrome Web Store / Edge Add-ons / Firefox Add-ons.</li>
+          <li>Click the <strong>TabClip Pro</strong> icon in your browser toolbar.</li>
+          <li>Click the <strong>FREE</strong> badge in the top-right corner.</li>
+          <li>Paste your key above and click <strong>Activate</strong> — Pro unlocks immediately!</li>
+        </ol>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Need help? Contact support at <strong>tabclippro.support@gmail.com</strong> &middot; <a href="privacy.html">Privacy Policy</a> &middot; <a href="terms.html">Terms of Service</a>
+  </footer>
+
+  <script>
+    const APPSUMO_SALT = "TABCLIP-PRO-APPSUMO-2026-V1";
+
+    // Auto-fill code if passed via URL query (?code=TCP-...)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("code")) {
+      document.getElementById("code").value = params.get("code");
+    }
+
+    async function sha256HexUpper(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    }
+
+    document.getElementById("redeemForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("errorBox");
+      const okBox = document.getElementById("successBox");
+      errBox.classList.add("hidden");
+      okBox.classList.add("hidden");
+
+      const code = document.getElementById("code").value.trim().toUpperCase();
+      const match = /^TCP-([A-Z0-9]{4})-([A-Z0-9]{4})-([A-F0-9]{4})$/.exec(code);
+      if (!match) {
+        errBox.textContent = "Invalid AppSumo code format. Expected TCP-XXXX-XXXX-XXXX.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const expected = (await sha256HexUpper(`${APPSUMO_SALT}:${match[1]}-${match[2]}`)).slice(0, 4);
+      if (match[3] !== expected) {
+        errBox.textContent = "This AppSumo code is not valid. Please check for typos and try again.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      try {
+        const revRes = await fetch("revoked-codes.json", { cache: "no-store" });
+        if (revRes.ok) {
+          const revData = await revRes.json();
+          if (Array.isArray(revData.revoked) && revData.revoked.includes(code)) {
+            errBox.textContent = "This AppSumo code has been refunded or revoked.";
+            errBox.classList.remove("hidden");
+            return;
+          }
+        }
+      } catch {}
+
+      document.getElementById("verifiedKey").textContent = code;
+      okBox.classList.remove("hidden");
+    });
+
+    document.getElementById("copyKeyBtn").addEventListener("click", async () => {
+      const key = document.getElementById("verifiedKey").textContent;
+      await navigator.clipboard.writeText(key);
+      document.getElementById("copyKeyBtn").textContent = "Copied!";
+      setTimeout(() => (document.getElementById("copyKeyBtn").textContent = "Copy Key"), 2000);
+    });
+  </script>
+</body>
+</html>
